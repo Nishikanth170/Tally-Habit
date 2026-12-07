@@ -1,0 +1,354 @@
+/* ==========================================================================
+   Liquid glass
+   Frosted surfaces over a slow ambient wash. Everything here layers on top of
+   styles.css: it re-skins the paper surfaces as glass without touching layout.
+   ========================================================================== */
+
+:root {
+  /* Ink and paper give the tint its colour; these add the refraction. */
+  --glass-tint: color-mix(in srgb, var(--surface) 60%, transparent);
+  --glass-tint-strong: color-mix(in srgb, var(--surface) 82%, transparent);
+  --glass-edge: color-mix(in srgb, var(--ink) 11%, transparent);
+  --glass-hi: rgb(255 255 255 / 0.7);
+  --glass-sheen: rgb(255 255 255 / 0.55);
+  --glass-blur: 20px;
+  --glass-shadow: inset 0 1px 0 var(--glass-hi), 0 14px 34px -26px rgb(0 0 0 / 0.5);
+  --glass-shadow-lift: inset 0 1px 0 var(--glass-hi), 0 22px 48px -26px rgb(0 0 0 / 0.55);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --glass-tint: color-mix(in srgb, var(--surface) 58%, transparent);
+    --glass-tint-strong: color-mix(in srgb, var(--surface) 84%, transparent);
+    --glass-edge: rgb(255 255 255 / 0.15);
+    --glass-hi: rgb(255 255 255 / 0.16);
+    --glass-sheen: rgb(255 255 255 / 0.1);
+    --glass-shadow: inset 0 1px 0 var(--glass-hi), 0 16px 36px -24px rgb(0 0 0 / 0.8);
+    --glass-shadow-lift: inset 0 1px 0 var(--glass-hi), 0 24px 52px -24px rgb(0 0 0 / 0.85);
+  }
+}
+
+:root[data-theme='dark'] {
+  --glass-tint: color-mix(in srgb, var(--surface) 58%, transparent);
+  --glass-tint-strong: color-mix(in srgb, var(--surface) 84%, transparent);
+  --glass-edge: rgb(255 255 255 / 0.15);
+  --glass-hi: rgb(255 255 255 / 0.16);
+  --glass-sheen: rgb(255 255 255 / 0.1);
+  --glass-shadow: inset 0 1px 0 var(--glass-hi), 0 16px 36px -24px rgb(0 0 0 / 0.8);
+  --glass-shadow-lift: inset 0 1px 0 var(--glass-hi), 0 24px 52px -24px rgb(0 0 0 / 0.85);
+}
+
+/* ---------------------------------------------------------------- ambient */
+
+.aurora {
+  position: fixed;
+  inset: -10vmax;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.45;
+  filter: blur(56px) saturate(140%);
+  background-image:
+    radial-gradient(34vmax 34vmax at 22% 26%, color-mix(in srgb, var(--accent) 70%, transparent), transparent 66%),
+    radial-gradient(28vmax 28vmax at 82% 14%, color-mix(in srgb, #7b8cff 52%, transparent), transparent 68%),
+    radial-gradient(38vmax 38vmax at 58% 88%, color-mix(in srgb, var(--accent) 42%, transparent), transparent 70%);
+  animation: aurora-drift 46s ease-in-out infinite alternate;
+}
+
+:root[data-theme='dark'] .aurora {
+  opacity: 0.85;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .aurora {
+    opacity: 0.85;
+  }
+}
+
+@keyframes aurora-drift {
+  from {
+    transform: translate3d(-2%, -1%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(3%, 2%, 0) scale(1.09);
+  }
+}
+
+/* A fine grid under the glass gives the blur something to refract. */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    color-mix(in srgb, var(--ink) 16%, transparent) 1px,
+    transparent 1.6px
+  );
+  background-size: 26px 26px;
+  opacity: 0.45;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) body::after {
+    opacity: 0.3;
+  }
+}
+
+:root[data-theme='dark'] body::after {
+  opacity: 0.3;
+}
+
+/* ------------------------------------------------------------ scroll bar */
+
+.scroll-progress {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  z-index: 90;
+  height: 2px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.scroll-progress.is-visible {
+  opacity: 1;
+}
+
+.scroll-progress span {
+  display: block;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 45%, #ffffff));
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 65%, transparent);
+}
+
+/* ---------------------------------------------------------------- topbar */
+
+.topbar {
+  background: color-mix(in srgb, var(--paper) 58%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  backdrop-filter: blur(24px) saturate(185%);
+  border-bottom: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-hi);
+  transition: box-shadow 0.3s ease, background-color 0.3s ease;
+}
+
+.topbar.is-scrolled {
+  background: color-mix(in srgb, var(--paper) 72%, transparent);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 14px 34px -26px rgb(0 0 0 / 0.6);
+}
+
+/* ------------------------------------------------------------ habit cards */
+
+.ledger {
+  display: grid;
+  gap: 0.55rem;
+  border-top: 0;
+  padding-top: 0.15rem;
+}
+
+.habit {
+  position: relative;
+  border: 1px solid var(--glass-edge);
+  border-bottom: 1px solid var(--glass-edge);
+  border-radius: 18px;
+  padding-inline: 0.7rem;
+  background-color: var(--glass-tint);
+  background-image: radial-gradient(
+    24rem circle at var(--mx, 50%) var(--my, 0%),
+    var(--glass-sheen),
+    transparent 62%
+  );
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  box-shadow: var(--glass-shadow);
+  transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 0.28s ease,
+    background-color 0.2s ease;
+}
+
+@media (hover: hover) {
+  .habit:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--glass-shadow-lift);
+  }
+}
+
+.habit.is-open {
+  background-color: var(--glass-tint-strong);
+}
+
+.habit.is-dragging {
+  transform: none;
+  box-shadow: var(--glass-shadow-lift);
+}
+
+.habit--skeleton {
+  background-image: none;
+}
+
+/* --------------------------------------------------------------- panels */
+
+.settings-block {
+  margin-top: 0.9rem;
+  padding: var(--space-4);
+  border: 1px solid var(--glass-edge);
+  border-top: 0;
+  border-radius: 18px;
+  background-color: var(--glass-tint);
+  background-image: radial-gradient(
+    26rem circle at var(--mx, 50%) var(--my, 0%),
+    var(--glass-sheen),
+    transparent 62%
+  );
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  box-shadow: var(--glass-shadow);
+}
+
+.settings-block:first-of-type {
+  margin-top: 0;
+}
+
+.add-form {
+  border: 1px solid var(--glass-edge);
+  border-left: 2px solid var(--accent);
+  border-radius: 18px;
+  background-color: var(--glass-tint);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  box-shadow: var(--glass-shadow);
+}
+
+.empty {
+  padding: var(--space-6) var(--space-5);
+  border: 1px solid var(--glass-edge);
+  border-radius: 20px;
+  background-color: var(--glass-tint);
+  background-image: radial-gradient(
+    28rem circle at var(--mx, 50%) var(--my, 0%),
+    var(--glass-sheen),
+    transparent 62%
+  );
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  box-shadow: var(--glass-shadow);
+}
+
+.auth-panel {
+  margin-block: clamp(0.75rem, 3vw, 2.5rem);
+  border: 1px solid var(--glass-edge);
+  border-radius: 24px;
+  background-color: var(--glass-tint);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  backdrop-filter: blur(26px) saturate(180%);
+  box-shadow: var(--glass-shadow);
+}
+
+.dialog {
+  border: 1px solid var(--glass-edge);
+  background-color: var(--glass-tint-strong);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  backdrop-filter: blur(30px) saturate(180%);
+  box-shadow: var(--glass-shadow-lift);
+}
+
+.toast {
+  background-color: var(--glass-tint-strong);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  border-color: var(--glass-edge);
+  box-shadow: var(--glass-shadow-lift);
+}
+
+.segmented {
+  background-color: var(--glass-tint);
+  -webkit-backdrop-filter: blur(14px) saturate(170%);
+  backdrop-filter: blur(14px) saturate(170%);
+  border-color: var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-hi);
+}
+
+.landing-grid {
+  border: 1px solid var(--glass-edge);
+  border-radius: 18px;
+  background-color: var(--glass-tint);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  box-shadow: var(--glass-shadow);
+}
+
+.landing-step {
+  padding: var(--space-4);
+  border: 1px solid var(--glass-edge);
+  border-top: 1px solid var(--glass-edge);
+  border-radius: 16px;
+  background-color: var(--glass-tint);
+  background-image: radial-gradient(
+    22rem circle at var(--mx, 50%) var(--my, 0%),
+    var(--glass-sheen),
+    transparent 62%
+  );
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+  box-shadow: var(--glass-shadow);
+}
+
+.landing-steps {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.heatmap {
+  border-color: var(--glass-edge);
+  background-color: var(--glass-tint);
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+  backdrop-filter: blur(16px) saturate(170%);
+  box-shadow: var(--glass-shadow);
+}
+
+/* --------------------------------------------------------------- buttons */
+
+.btn-primary {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.24), rgb(255 255 255 / 0) 62%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.38),
+    0 12px 24px -16px color-mix(in srgb, var(--accent) 85%, transparent);
+  transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 0.22s ease,
+    background-color 0.18s ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translateY(0) scale(0.99);
+}
+
+.btn-outline,
+.btn-quiet {
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+/* ------------------------------------------------------------- fallbacks */
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .habit,
+  .settings-block,
+  .add-form,
+  .empty,
+  .auth-panel,
+  .dialog,
+  .toast,
+  .segmented,
+  .topbar {
+    background-color: var(--surface);
+  }
+
+  .aurora {
+    display: none;
+  }
+}
